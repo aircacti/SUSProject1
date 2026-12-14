@@ -1,0 +1,15 @@
+slonecznie,pelny,dobra,sukces
+slonecznie,pelny,slaba,sukces
+deszcz,pelny,dobra,sukces
+deszcz,pelny,slaba,porazka
+mglisto,pelny,dobra,sukces
+mglisto,pelny,slaba,porazka
+slonecznie,podstawowy,dobra,sukces
+slonecznie,podstawowy,slaba,sukces
+deszcz,podstawowy,dobra,porazka
+deszcz,podstawowy,slaba,porazka
+mglisto,podstawowy,dobra,sukces
+mglisto,podstawowy,slaba,porazka
+slonecznie,brak,dobra,porazka
+deszcz,brak,dobra,porazka
+mglisto,brak,slaba,porazka
