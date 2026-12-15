@@ -5,7 +5,7 @@ import math
 # ------------------------------
 #
 # Konfiguracja
-# Jeśli wypełnisz tutaj, to nie musisz wskazywać potem w argumentach
+# Wypełniasz tu
 #
 # ------------------------------
 
@@ -22,9 +22,6 @@ class Config:
 # Logika
 #
 # ------------------------------
-
-# Stała - wcięcie w drzewie
-TREE_INDENT = 10
 
 # Obsługa błędów
 def error(message):
@@ -150,12 +147,10 @@ def split_by_column(tab, column):
     for row in tab:
         value = row[column]
 
-        # Utwórz grupę jeśli jeszcze nie istnieje
-        if value not in groups:
+        if value not in groups: # utwórz grupę jeśli jeszcze nie istnieje
             groups[value] = []
 
-        # Dodaj aktualny wiersz do odpowiedniej grupy
-        groups[value].append(row)
+        groups[value].append(row) # dodaj wiersz do odpowiedniej grupy
 
     return groups
 
@@ -211,14 +206,15 @@ def gain_ratio(tab, column):
 # gory.txt (A1: 0.121047, A2: 0.150778, A3: 0.085244)
 # ->
 # (1, 0.15077801581475106)
-def best_attribute(tab):
+def find_best_attribute(tab):
     best_index, best_value = None, 0.0
 
     for column in condition_columns_indexes(tab):
         value = gain_ratio(tab, column)
 
-        if best_index is None or value > best_value: # Przy remisie wygrywa atrybut o niższym numerze dla powtarzalności
-            best_index, best_value = column, value
+        # Przy remisie wygrywa atrybut o niższym numerze dla powtarzalności
+        if best_index is None or value > best_value:  best_index, best_value = column, value
+
 
     return best_index, best_value
 
@@ -227,71 +223,66 @@ def best_attribute(tab):
 # decyzje w grupie {'sukces': 1, 'porazka': 2}
 # ->
 # 'porazka'
-def majority_class(tab):
-    occurrences = count_occurrences(tab, decision_column_index(tab))
+def get_majority_class(tab):
 
+    occurrences = count_occurrences(tab, decision_column_index(tab))
     best_class, best_count = None, -1 # każda występująca liczba wystąpień czyli od 1 przebije -1
 
     for value in sorted(occurrences.keys()): # sorted robi że przy remisie (np 5 na 5) wygrywa pierwsza alfabetycznie, powtarzalność wyniku
-        if occurrences[value] > best_count:
-            best_class, best_count = value, occurrences[value]
+        if occurrences[value] > best_count: best_class, best_count = value, occurrences[value]
 
     return best_class
 
 
 # Węzeł drzewa. Jedna klasa dla liścia i wewnętrznego
-class Node:
-
+class UniversalNode:
     def __init__(self):
-        self.attribute_index = None # numer kolumny testowanej w tym węźle
+        self.attr_index = None # numer kolumny testowanej w tym węźle
         self.children = {} # {wartość atrybutu: Node}
         self.decision = None # klasa decyzyjna (tylko dla liści)
 
-    def is_leaf(self):
-        return self.attribute_index is None
+    def is_leaf(self): return self.attr_index is None
 
-# Buduje drzewo decyzyjne dla danych wierszy i zwraca jego korzeń.
+# buduje drzewo decyzyjne dla danych wierszy i zwraca jego korzeń
 #
-# kończymy gdy najwyższy gain ratio w węźle = 0.0 (czyli wszystkie wiersze mają już tę samą decyzję albo decyzje są różne ale zaden atrybut ich nie rozróżnia czyli sprzeczne dane)
+# kończymy gdy najwyższy gain ratio w węźle = 0.0 (czyli wszystkie wiersze mają już tę samą decyzję albo
+# decyzje są różne ale zaden atrybut ich nie rozróżnia - sprzeczne dane)
 #
 # gory.txt
 # ->
 # Node (attribute_index=1) z 3 children: brak (=liść), pelny (=węzeł), podstawowy (=węzeł)
 def build_tree(tab):
-    node = Node()
-
-    column, ratio = best_attribute(tab)
+    node = UniversalNode()
+    column, ratio = find_best_attribute(tab)
 
     if column is None or ratio <= 0.0:
-        node.decision = majority_class(tab) # stop, dotarto do kryterium, robimy liść
+        node.decision = get_majority_class(tab) # dotarto do kryterium, robimy liść
         return node
 
-    node.attribute_index = column
-
+    node.attr_index = column
     groups = split_by_column(tab, column)
-
-    for value in sorted(groups.keys()): # sorted() wstawia alfabetycznie żeby słownik zachował kolejność i był porządek
-        node.children[value] = build_tree(groups[value])
+    for value in sorted(groups.keys()): node.children[value] = build_tree(groups[value]) # sorted() wstawia alfabetycznie żeby słownik zachował kolejność i był porządek
 
     return node
 
-# Zwraca gałęzie wychodzące z węzła jako liste gotowych linii tekstu
+# zwraca gałęzie wychodzące z węzła jako liste gotowych textów
 #
 # korzeń drzewa dla gory.txt, level: 1
 # ->
 # ['          brak -> D: porazka', '          pelny -> Atrybut: 3', ...]
-def tree_to_lines(node, level):
+def tree_to_lines(node, lvl):
     lines = []
-    prefix = " " * TREE_INDENT * level
+    prefix = " " * 10 * lvl
 
     for value in sorted(node.children.keys()):
+
         child = node.children[value]
 
         if child.is_leaf():
             lines.append(f"{prefix}{value} -> D: {child.decision}")
         else:
-            lines.append(f"{prefix}{value} -> Atrybut: {child.attribute_index + 1}")
-            lines += tree_to_lines(child, level + 1)
+            lines.append(f"{prefix}{value} -> Atrybut: {child.attr_index + 1}")
+            lines += tree_to_lines(child, lvl + 1)
 
     return lines
 
@@ -312,6 +303,9 @@ if __name__ == "__main__":
     glowna_tabela = load_table(Config.path)
     ilosc_wierszy_glownej_tabeli = num_of_objects(glowna_tabela)
     ilosc_kolumn_glownej_tabeli = num_of_columns(glowna_tabela)
+    if ilosc_kolumn_glownej_tabeli < 2:
+        error(
+            f"Tabela ma tylko {ilosc_kolumn_glownej_tabeli} kolumnę. Sprawdź czy separator '{Config.separator}' jest poprawny!")
 
     nazwa_pliku_z_danymi = os.path.basename(Config.path) # sama nazwa pliku
     print("")
@@ -348,9 +342,9 @@ if __name__ == "__main__":
     print("")
 
     # Cztery miary dla każdego atrybutu warunkowego
-    # Dla każdego po kolei: dzielimy dane na grupy, liczymy entropię każdej grupy,
+    # dzielimy dane na grupy, liczymy entropię każdej grupy,
     # robimy średnią ważoną (Info), odejmujemy od entropii zbioru (Gain),
-    # liczymy karę za rozdrobnienie (SplitInfo) i dzielimy jedno przez drugie (GainRatio)
+    # liczymy karę za rozdrobnienie (split info) i dzielimy jedno przez drugie (Gain ratio)
 
     indeksy_kolumn_warunkowych = condition_columns_indexes(glowna_tabela)
 
@@ -369,18 +363,18 @@ if __name__ == "__main__":
 
     # Wybór atrybutu do korzenia drzewa
 
-    wybrany_atrybut_index, wybrany_atrybut_gain_ratio = best_attribute(glowna_tabela)
+    wybrany_atrybut_index, wybrany_atrybut_gain_ratio = find_best_attribute(glowna_tabela)
 
     print("")
     print(
         f"Wybrany atrybut A{wybrany_atrybut_index + 1} bo w tym przypadku najwyższa jest wartość gain ratio: {wybrany_atrybut_gain_ratio}")
     print("")
 
-    # Budowa drzewa, na każdej grupie liczy zwycięzce aż najwyższy gain ration spadnie do 0.0 i robi się liść
+    # Budowa drzewa na każdej grupie liczy zwycięzce aż najwyższy gain ration spadnie do 0.0 i robi się liść
 
     korzen_drzewa = build_tree(glowna_tabela)
 
-    # Print aka wizualizacja
+    # Print like wizualizacja
 
     print("")
     print(f"Drzewo dla pliku {nazwa_pliku_z_danymi}")
@@ -388,5 +382,5 @@ if __name__ == "__main__":
     if korzen_drzewa.is_leaf():
         print(f"D: {korzen_drzewa.decision}")
     else:
-        print(f"Atrybut: {korzen_drzewa.attribute_index + 1}")
+        print(f"Atrybut: {korzen_drzewa.attr_index + 1}")
         for looped_linia_drzewa in tree_to_lines(korzen_drzewa, 1): print(looped_linia_drzewa)
